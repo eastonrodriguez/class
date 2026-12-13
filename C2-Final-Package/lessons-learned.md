@@ -1,10 +1,10 @@
 # Lessons learned
 
-Draft reflections based on the recorded build and rehearsal. The project author should review these observations and personalize them before submission.
+These are the parts of the build I would want to remember if I had to set it up again.
 
 ## What went well, and why?
 
-Using separate certificates for the Windows client and the gateway made it possible to explain who authenticated on each hop. Checking the serial actually served by nginx gave the rotation test a clear outcome. Ten requests succeeded during the recorded rotation, and the served serial changed.
+Giving the Windows client and gateway their own certificates helped me follow a request. I could point to the identity that each service expected to see. Checking the serial actually served by nginx gave the rotation test a clear outcome. Ten requests succeeded during the recorded rotation, and the served serial changed.
 
 ## What failed or took longer than planned?
 
@@ -12,7 +12,7 @@ The first rehearsal commands failed from the PowerShell System32 prompt because 
 
 ## What would change on a second build?
 
-Start with the required Server 2022 client and a separate offline root ceremony. The Windows 11 rehearsal was useful for testing requests, but it left the required Server 2022 enrollment without evidence. Testing on the target OS earlier would make that gap visible sooner.
+If I started again, I would set up the required Server 2022 client first and do the root signing on a disconnected machine. The Windows 11 rehearsal was useful for testing requests, but it left the required Server 2022 enrollment without evidence. Testing on the target OS earlier would make that gap visible sooner.
 
 ## What would help next year's student?
 

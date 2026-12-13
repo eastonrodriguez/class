@@ -1,13 +1,12 @@
 # Certificate policy and operating practice
 
-The WSL provisioning account acts as the registration authority. Its operator approves enrollment by running the local scripts. Enrollment is limited to the named lab identities. There is no network issuance endpoint or separate approval workflow.
+I approve enrollment by signing in to the WSL provisioning account and running the lab scripts. Only the named lab identities are enrolled. Anyone who controls that account can issue credentials, which is why its role matters.
 
-| Authority | Algorithm and validity | What it signs |
-|---|---|---|
-| C2 Lab Root | ECDSA P-256, 3,650 days | The C2 Lab Issuing intermediate and a root CRL |
-| C2 Lab Issuing | ECDSA P-256, 365 days | Seven-day TLS leaves, restricted to server or client authentication |
-| SSH host CA | Ed25519 | Seven-day OpenSSH host certificate for localhost |
-| SSH user CA | Ed25519 | Eight-hour user certificates for labadmin and the negative-test guest principal |
+## What each authority signs
+
+For HTTPS, I used two ECDSA P-256 authorities. C2 Lab Root lasts 3,650 days and signs the intermediate certificate and the root revocation list. C2 Lab Issuing lasts 365 days and handles everyday enrollment. Each certificate it issues lasts seven days and is restricted to either server or client authentication.
+
+For SSH, I used separate Ed25519 authorities for hosts and users. The host CA signs a seven-day certificate for localhost so my SSH client can verify the server. The user CA signs eight-hour certificates. I used the labadmin principal for the accepted login and guest to test whether the server would refuse a valid certificate issued for the wrong account.
 
 ## Enrollment and authorization
 

@@ -75,17 +75,9 @@ The forwarding login is an existing account on the Docker host, distinct from th
 
 The script installs the root and intermediate in CurrentUser certificate stores and tests both a successful Windows request and anonymous refusal. Record its certificate thumbprints for cleanup through certmgr.msc. The development Windows 11 test uses explicitly scoped trust.
 
-## Observed results on the development machine
+## What you should see
 
-| Check | Actual result |
-|---|---|
-| Linux authenticated request across both hops | Authenticated gateway reached backend |
-| Windows 11 Python client | 200 Authenticated gateway reached backend |
-| Linux and Windows 11 without client certificate | HTTP 400 |
-| SSH correct principal with CA-pinned host | labadmin |
-| SSH wrong principal | Permission denied (publickey) |
-| SSH session, invalid then valid sudo TOTP | Exit 1, then exit 0 with UID 0 |
-| Gateway rotation | 10 successful requests during rotation; new serial served |
-| Revoked client | HTTP 400; replacement credential passed verify.sh |
+When you run the launcher, look for the backend's response and then the refusal for a missing certificate. In my rehearsal, both Ubuntu and Windows 11 reached the backend with a certificate and received HTTP 400 without one. SSH printed labadmin for the authorized login and Permission denied for the guest principal. Seeing both outcomes helped me tell a working access rule from an unreachable server.
 
-Server 2022 trust-store enrollment, its mTLS demo, and a physically separate CA host have not been verified.
+The [verification report](../verification.md) records the rotation serials, the privileged user ID returned after a valid TOTP, and the result of revoking the client certificate. The Server 2022 enrollment and physically separate CA host still need verification.
+
