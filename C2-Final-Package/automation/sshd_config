@@ -1,0 +1,13 @@
+Port 22
+HostKey /enroll/host
+HostCertificate /enroll/host-cert.pub
+TrustedUserCAKeys /enroll/user-ca.pub
+RevokedKeys /enroll/revoked
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+AuthorizedKeysFile none
+AuthenticationMethods publickey
+AllowUsers labadmin
+PidFile /run/sshd/c2.pid
+

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 600" width="1060" height="600" role="img" aria-labelledby="title desc">
+<title id="title">C2 lab network and certificate authorities</title>
+<desc id="desc">Two authenticated HTTPS connections cross from a Windows client through the gateway to the backend. An Ubuntu SSH client connects to the SSH server. Four authorities issue TLS and SSH credentials.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#166561"/></marker></defs>
+<style>text{font-family:Arial,sans-serif;fill:#17354b}.title{font-size:29px;font-weight:bold}.head{font-size:19px;font-weight:bold}.small{font-size:15px}.flow{stroke:#166561;stroke-width:3;marker-end:url(#arrow)}</style>
+<rect width="1060" height="600" fill="#f7fafb"/>
+<text x="35" y="51" class="title">Identity and access on Cybersteve</text>
+<text x="35" y="80" class="small">Verified Windows 11 / Ubuntu WSL deployment • Docker publishes both entry points on 127.0.0.1</text>
+<rect x="350" y="113" width="675" height="265" rx="12" fill="#e2f1ef" stroke="#4b7d79" stroke-dasharray="7 4"/>
+<text x="372" y="144" class="head">Docker network · c2identity_default</text>
+<text x="37" y="196" class="head">Windows 11 client</text><text x="37" y="220" class="small">Identity: windows-client</text>
+<line x1="218" y1="210" x2="404" y2="210" class="flow"/><text x="224" y="195" class="small">mTLS · 18443 → 443</text>
+<text x="420" y="206" class="head">gateway</text><text x="420" y="230" class="small">nginx reverse proxy</text>
+<line x1="596" y1="209" x2="789" y2="209" class="flow"/><text x="620" y="192" class="small">mTLS · TCP 443</text><text x="612" y="237" class="small">gateway-client</text>
+<text x="808" y="206" class="head">backend</text><text x="808" y="230" class="small">nginx API</text>
+<text x="37" y="305" class="head">Ubuntu SSH client</text><text x="37" y="330" class="small">Pinned SSH host CA</text>
+<line x1="218" y1="322" x2="404" y2="322" class="flow"/><text x="224" y="305" class="small">SSH · 22444 → 22</text>
+<text x="420" y="318" class="head">ssh</text><text x="420" y="344" class="small">sshd → labadmin → sudo with TOTP</text>
+<rect x="35" y="402" width="990" height="160" rx="12" fill="#e8edf5"/>
+<text x="56" y="435" class="head">Provisioning boundary · Ubuntu WSL on Cybersteve</text>
+<text x="56" y="468" class="small">X.509: C2 Lab Root → C2 Lab Issuing → localhost, backend, windows-client and gateway-client</text>
+<text x="56" y="498" class="small">SSH: host CA → localhost host certificate     |     user CA → labadmin and guest principal certificates</text>
+<text x="56" y="528" class="small">Private keys and issuance logs reside in WSL. Each service mounts its own credentials read-only.</text>
+<text x="35" y="587" class="small">Service names are Docker DNS aliases. Container IPs are dynamic; backend has no published host port.</text>
+</svg>

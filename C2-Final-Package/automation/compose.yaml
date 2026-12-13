@@ -1,0 +1,16 @@
+services:
+  ssh:
+    build: .
+    ports: ["127.0.0.1:22444:22"]
+    volumes: ["${STATE}/ssh-server:/enroll:ro"]
+  gateway:
+    image: nginx:stable-alpine
+    ports: ["127.0.0.1:18443:443"]
+    volumes:
+      - ./gateway.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${STATE}/gateway:/tls:ro
+  backend:
+    image: nginx:stable-alpine
+    volumes:
+      - ./backend.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${STATE}/backend:/tls:ro
