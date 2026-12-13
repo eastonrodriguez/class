@@ -1,61 +1,67 @@
-# Certificate policy and operating practice
+# How I use certificates in the lab
 
-I use certificates to answer two questions in this lab. Who is at the other end of a connection, and is that identity allowed to do what it is asking? The first question is answered by a trusted signature and proof that the peer holds the matching private key. The second depends on the service name, client identity, or SSH principal. For example, the gateway refuses a valid gateway-client certificate presented at its Windows-facing endpoint.
+A certificate gives a service or user a name that another system can check. During a connection, each side can also check that the other holds the private key that goes with its certificate. The name matters. For example, the gateway accepts a client named `windows-client`. If I give it a genuine lab certificate for `gateway-client`, it refuses the request because that name belongs on a different connection.
 
-## Who can approve and issue credentials
+## Who approves a certificate?
 
-I act as the lab operator through the Ubuntu WSL provisioning account. Running the initialization or signing command is the approval step. The scripts generate the keys locally for a fixed set of identities. There is no public enrollment form, remote signing API, independent approver, or identity check against a directory. Access to this account therefore grants practical control over enrollment. The Windows and Ubuntu rehearsal clients share one windows-client credential, so a successful request identifies the credential holder, not a particular OS or person.
+I approve enrollment by running the lab scripts from my Ubuntu WSL account. The scripts create keys for the users and services described below. They run locally, with no separate approval step. Someone with control of that account could issue credentials, which makes it the most important account to protect.
 
-## Which authorities I trust
+For the rehearsal, Windows and Ubuntu both used the same `windows-client` certificate and key. A successful request shows that the caller had that key. To tell which system made a request during testing, I recorded where I ran each command.
 
-For HTTPS, C2 Lab Root is a self-signed ECDSA P-256 authority valid for 3,650 days. Its critical basic constraint permits one subordinate CA level. It signs C2 Lab Issuing and the initial root certificate revocation list (CRL). C2 Lab Issuing is valid for 365 days. Its path length is zero, so a valid chain through it cannot contain another intermediate CA. Both CA certificates permit certificate and CRL signing. The CA script signs X.509 certificates and CRLs with ECDSA and SHA-256.
+## Who signs the certificates?
 
-For SSH, I use two independent Ed25519 signing keys. The host CA establishes which server my client may trust. The user CA establishes which principals the server may accept. Their public keys are distributed directly as trust anchors. These CA keys have no built-in expiration date. The host and user certificates they sign do expire.
+For HTTPS, I use two certificate authorities (CAs). A CA signs certificates so other systems can check who issued them. **C2 Lab Root** is the starting point for trust. It signs its own certificate, which lasts 3,650 days. It also signs the certificate for **C2 Lab Issuing** and the root's list of revoked certificates.
 
-## What each HTTPS identity can do
+C2 Lab Issuing lasts 365 days and handles everyday requests. It can issue certificates for clients and servers. The root allows one level of CA below it, and the issuing CA allows none below itself. Both use ECDSA P-256 keys and SHA-256 signatures.
 
-The intermediate issues four identities. Each receives its own P-256 key, random certificate serial, critical non-CA basic constraint, and either the server-authentication or client-authentication extended key usage. A leaf expires seven days after issuance. Its validity begins one minute before issuance to allow for small clock differences.
+SSH has its own two authorities. The **host CA** signs the SSH server's key so my client can recognize the server. The **user CA** signs user keys so the server can check who may log in. Both use Ed25519 keys. I install their trusted public keys directly. Those CA keys have no built-in expiry date, but each certificate they sign has one.
 
-**localhost** identifies the gateway to the Windows and Ubuntu clients. Its server certificate lists both the DNS name localhost and the IP address 127.0.0.1. A client connecting to the same port while verifying a different name must reject it.
+## Which names can use HTTPS?
 
-**backend** identifies the internal API to the gateway. Its server certificate lists the Docker DNS name backend. The gateway opens a separate HTTPS connection to that name, verifies the server chain and name, and applies its configured CRL bundle.
+The issuing CA gives each of the following identities its own P-256 key and a certificate with a random serial number. Each certificate can be used for its assigned client or server role and expires seven days after issuance. Its start time is set one minute early to allow for small differences between clocks.
 
-**windows-client** identifies the caller on the first connection. The gateway requires a trusted client certificate and checks for the exact subject CN=windows-client before forwarding the request.
+**localhost** is the gateway's server identity. Its certificate covers the name `localhost` and the address `127.0.0.1`. My Windows and Ubuntu clients check that the name they requested appears on the certificate.
 
-**gateway-client** identifies the gateway on the second connection. The gateway presents this credential to the API. The API requires successful client verification and the exact subject CN=gateway-client. The gateway's server and client keys are separate, even though both are mounted into the same container.
+**windows-client** is the identity the gateway expects from the caller. Before forwarding a request, the gateway checks who signed the certificate and checks that its subject is exactly `CN=windows-client`.
 
-## What each SSH certificate permits
+**backend** is the API's server identity. When the gateway opens a second connection, it looks up `backend` by its Docker name. It checks the API's name, the certificates that link it to the lab CA, and the list of revoked certificates.
 
-At enrollment the host CA signs the SSH server's public key with key ID c2-host and principal localhost. The host certificate expires seven days after signing. The client pins the host CA for [localhost]:22444 in its lab known_hosts file and uses strict host checking during verification.
+**gateway-client** is the identity the gateway presents on that second connection. The API accepts the request only if the certificate passes verification and its subject is exactly `CN=gateway-client`. This is why the gateway has two keys. It acts as a server when Windows calls it and as a client when it calls the API.
 
-The user CA signs the operator public key with key ID c2-admin and principal labadmin. It also signs the test key with ID c2-guest and principal guest. Both user certificates expire eight hours after signing. SSH validity starts one minute early. The server trusts the user CA, allows only the labadmin account, and checks its denied-key file. A signed guest credential cannot log in as labadmin. Password login, direct root login, and individual authorized_keys entries are disabled.
+## Who can log in over SSH?
 
-After login, the separate sudo rule permits labadmin to run /usr/bin/id as root. PAM checks a current TOTP code for that privileged operation. The SSH certificate alone grants no authority to bypass this check.
+My SSH client connects to `localhost` on port `22444`. Its `known_hosts` file identifies the host CA it trusts for that address. The server presents a certificate with the ID `c2-host`, valid for the name `localhost`. That certificate expires seven days after signing.
 
-## Where the keys and trust anchors live
+The server checks the account name listed on the user's certificate. SSH calls this name a *principal*. The operator certificate has ID `c2-admin` and principal `labadmin`. The test certificate has ID `c2-guest` and principal `guest`. Both expire eight hours after signing. As with HTTPS, SSH certificates become valid one minute early. Only the `labadmin` account is allowed to log in. The server also checks its list of blocked keys. Password login, direct root login, and login through individual entries in `authorized_keys` are disabled.
 
-Bootstrap ran on the WSL lab host. By default the root key exists in process memory during initialization and is never written to disk. The optional OFFLINE_ROOT setting exports an encrypted copy to a new operator-selected file. That option still generates the key on the provisioning host. The tested deployment did not perform a physically offline signing ceremony or test root recovery.
+Logging in and running a privileged command are separate steps. Once logged in as `labadmin`, I can use `sudo` to run `/usr/bin/id` as root. For that command, the system asks for a current time-based one-time code (TOTP).
 
-The default state directory is ~/.local/share/c2-identity-lab. The scripts use umask 077. The online intermediate key is stored unencrypted in ca/issuer.key, and the SSH signing keys are generated without passphrases. Protection depends on Linux file permissions and the security of the provisioning account. Containers receive read-only mounts of their service directories. Read-only access prevents writes through those mounts but still allows a compromised service to read its own keys.
+## Where do the private keys stay?
 
-In the verified Windows 11 run, Python loaded the root explicitly and read its client certificate and key from PEM files. The supplied Windows enrollment script installs the public root in CurrentUser\Root and the public intermediate in CurrentUser\CA. The client private key remains file-based. The Server 2022 trust-store and mTLS run is still pending.
+I created the root key inside WSL on the lab host. In the setup I tested, the key existed in memory during setup and was never saved to disk. The script can save an encrypted copy at a location selected with `OFFLINE_ROOT`. Even with that option, the key is created on the lab host. A signing session on a physically disconnected machine and recovery from a saved root key remain untested.
 
-## When to renew or replace a key
+The lab stores its files under `~/.local/share/c2-identity-lab`. The setup uses `umask 077` so newly created private files are accessible only to their owner under normal Linux permissions. The issuing CA's key at `ca/issuer.key` is unencrypted, and the SSH signing keys have no passphrase. Each service container can read its own credentials through a read-only mount. A compromised service could still copy the keys it can read.
 
-From the automation directory in Ubuntu, run bash lab.sh rotate NAME before a TLS leaf expires. NAME is localhost, backend, windows-client, or gateway-client. For that identity the script generates a fresh key and certificate, writes the serving chain, validates the nginx configurations, and gracefully reloads the services. A separately enrolled Windows client needs the replacement credential transferred to it. Rotation alone leaves the old certificate valid until expiry or explicit revocation.
+In the Windows 11 test, Python loaded the trusted root and the client certificate and key from files. For Server 2022, the enrollment script installs the public root in `CurrentUser\Root` and the public issuing certificate in `CurrentUser\CA`. The client's private key stays in a file. I still need to run and verify that enrollment on Server 2022.
 
-For SSH, bash lab.sh renew-ssh re-signs the existing operator and host public keys and signals sshd to reload. The start action also re-signs the guest test key. Re-signing extends validity while retaining the underlying key. Neither TLS nor SSH renewal runs on a timer in this build. The operator must trigger it before expiry.
+## How do I renew access?
 
-## How I withdraw trust
+I run the lifecycle commands from the `automation` folder in Ubuntu. Before an HTTPS certificate expires, I run `bash lab.sh rotate NAME`, replacing `NAME` with one of the four HTTPS identities above. The script creates a new key and certificate, checks the nginx settings, and reloads the services. If the client is on another machine, I need to transfer its replacement credential there. The previous certificate remains usable until it expires or I revoke it.
 
-For a compromised TLS leaf, identify the affected subject and serial in ca/issued.jsonl and run bash lab.sh revoke DECIMAL_SERIAL. The CA records the serial in ca/revoked.json, signs an updated issuing CRL, and distributes it with the root CRL to the backend and gateway. The script reloads nginx. Test the old credential on a fresh connection, then issue and test a replacement. A reload does not establish that existing sessions were terminated. The rehearsal Python client checks the gateway's chain and hostname but does not load a CRL, so gateway-server compromise also requires updating the client trust or revocation configuration.
+For SSH, `bash lab.sh renew-ssh` signs the existing operator and host keys again and reloads the SSH server. Starting the lab through the launcher also renews the guest test certificate. These steps are triggered by commands. There is no scheduled background renewal.
 
-Run bash lab.sh refresh before the issuing CRL's seven-day expiry. It regenerates the issuing CRL and reuses the original root CRL. The root CRL expires after 365 days. In the tested configuration the discarded root key cannot sign a new root CRL, revoke the intermediate, or renew it. Before that deadline, or after compromise of the issuing CA, rebuild the trust hierarchy and redistribute fresh trust anchors and credentials. That recovery path has not been rehearsed.
+## What happens if a key is lost or exposed?
 
-For a compromised operator or guest SSH key, bash lab.sh revoke-ssh operator or bash lab.sh revoke-ssh guest appends the underlying public key to the file configured by sshd's RevokedKeys directive. Re-signing that same key will not restore access. Recovery requires a new user key. Host-key revocation and SSH CA rollover are manual procedures. A host-key incident requires a replacement host key and certificate plus distribution of the old key to client revocation configurations. A compromised SSH CA requires replacing its trusted public key at every relying client or server and reissuing affected certificates.
+**HTTPS client or service key.** I find the certificate's decimal serial number in `ca/issued.jsonl` and run `bash lab.sh revoke DECIMAL_SERIAL`. The script records the number in `ca/revoked.json`, updates the signed certificate revocation list (CRL), and reloads nginx. I then test the old credential on a fresh connection and test its replacement. This checks new connections. It does not establish whether an earlier session has ended. The Windows and Ubuntu Python test clients check the gateway's signature chain and name but do not load a CRL. If the gateway's server key is exposed, I also need to update how those clients check or trust the server.
 
-## What I can audit and verify
+**Issuing CA.** The issuing CA's revocation list lasts seven days. I run `bash lab.sh refresh` before it expires. The root's list lasts 365 days, and a refresh reuses that original list. Because the tested setup discarded the root key, I cannot use it to renew or revoke the issuing CA or sign a fresh root list. Before that deadline, or if the issuing key is compromised, I would need to rebuild the CA setup and give clients and services new trusted certificates and keys where needed. I have not rehearsed that recovery.
 
-For every X.509 issuance, ca/issued.jsonl records the UTC timestamp, subject and decimal serial. SSH issuance records in ca/ssh-issued.log contain the UTC timestamp, CA type, key ID and principal. The denied-key file and revoked serial list show what is currently blocked. These records live on the provisioning host and are writable by the operator. They do not independently identify who approved each issuance or provide a tamper-resistant history.
+**SSH key.** For an exposed user key, `bash lab.sh revoke-ssh operator` or `bash lab.sh revoke-ssh guest` adds the public key to the server's blocked list. Signing it again leaves it blocked, so the user needs a fresh key. For an exposed host key, I would replace the server key and certificate and configure clients to reject the old key. If an SSH CA key were exposed, I would replace its trusted public key everywhere it is used and reissue the affected certificates. Host-key and CA replacement are manual.
 
-I checked the saved public certificates against the scripts. OpenSSL reported the gateway issuer as C2 Lab Issuing, its names as DNS:localhost and IP Address:127.0.0.1, and the intermediate constraint as CA:TRUE, pathlen:0. OpenSSH reported the operator key ID as c2-admin and its principal as labadmin. The [verification report](verification.md) records the live acceptance and refusal tests. The exact implementation is in the [CA script](automation/ca.py), [lifecycle commands](automation/lab.sh), [gateway configuration](automation/gateway.conf), [backend configuration](automation/backend.conf), and [SSH configuration](automation/sshd_config).
+## How can I check what was issued?
+
+For HTTPS, `ca/issued.jsonl` records the UTC time, certificate subject and decimal serial number. For SSH, `ca/ssh-issued.log` records the UTC time, whether the signer was the host or user CA, the certificate ID, and the principal. The operator can edit these local files. They help trace issuance but cannot independently prove who approved it.
+
+I also inspected the saved public certificates. OpenSSL showed that C2 Lab Issuing signed the gateway certificate and that it covers both `localhost` and `127.0.0.1`. It confirmed that the issuing CA cannot have another CA beneath it. OpenSSH showed `c2-admin` as the operator certificate ID and `labadmin` as its principal. The [verification report](verification.md) shows what happened when I used these credentials.
+
+The implementation is in the [CA script](automation/ca.py), [lifecycle commands](automation/lab.sh), [gateway configuration](automation/gateway.conf), [backend configuration](automation/backend.conf), and [SSH configuration](automation/sshd_config).
