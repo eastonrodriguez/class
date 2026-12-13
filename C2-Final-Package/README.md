@@ -1,6 +1,6 @@
 # My C2 identity and PKI lab
 
-I built this lab to answer a practical question. When a request reaches my backend, how does the backend know who sent it? My Windows client identifies itself to a gateway, and the gateway uses its own certificate to reach the backend. For administration, I use a short-lived SSH certificate to log in and a one-time code to run a privileged command. I tested the setup on my computer running Windows 11 Home with Ubuntu WSL and Docker Desktop.
+I built this lab to answer a practical question. When a request reaches my backend, how does the backend know who sent it? My Windows client identifies itself to a gateway, and the gateway uses its own certificate to reach the backend. For administration, I use a short-lived SSH certificate to log in and a one-time code to run a privileged command. I used my Windows 11 Home computer as the lab host. I ran the lab with Ubuntu WSL and Docker Desktop.
 
 ## A guide to the project
 
