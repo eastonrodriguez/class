@@ -4,7 +4,7 @@ I built this lab to answer a practical question. When a request reaches my backe
 
 ## A guide to the project
 
-Start with the [architecture diagram](architecture.svg) to follow a request across the two services. The [certificate policy](certificate-policy.md) explains who can issue each identity and what happens when a key expires or needs to be revoked.
+Start with the [architecture diagram](architecture.svg) to follow a request across the two services. The [certificate policy](certificate-policy.md) explains who can issue each identity and what I do when a certificate expires or needs to be revoked.
 
 The [verification report](verification.md) walks through the commands I ran and the responses I saw. To try the same checks yourself, use the [Windows launcher](automation/lab.cmd) and [operator guide](automation/README.md). I collected the changes I would make on a second build in [lessons learned](lessons-learned.md).
 
