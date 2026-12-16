@@ -8,7 +8,7 @@ When I replaced the gateway's certificate, I kept sending requests. All ten reac
 
 ## What failed or took longer than planned?
 
-My first command failed with `No such file or directory`. I had opened PowerShell in `C:\Windows\System32`, and the command looked there for the lab script. Giving it the full path worked. After that, I used a launcher called `lab.cmd` that finds the lab folder for me. I could run it from the same PowerShell prompt each time I practiced.
+My first command failed with `No such file or directory`. I had opened PowerShell in `C:\Windows\System32`, and the command looked there for the lab script. Giving it the full path worked. After that, I used a launcher called `lab.cmd` that finds the lab folder for me. I could run it from the same PowerShell prompt each time I practiced
 
 One problem was harder to spot. I expected an HTTP 400 when I left out the client certificate. During one certificate change, I got that same error even though I had included a valid certificate. The lab had just updated its list of blocked certificates. With a small difference between clocks, the list could look too new to use. After the start time on the list was moved back one minute, three runs passed in a row. That taught me to write down what I sent along with the error I got back.
 
