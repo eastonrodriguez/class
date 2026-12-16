@@ -1,6 +1,6 @@
 # What happened when I ran the lab
 
-I ran the launcher from PowerShell. It tests the services twice, first with curl and SSH inside Ubuntu, then with Python running directly on Windows 11. Both HTTPS clients use the same enrolled identity. To repeat the rehearsal from the package folder, run `.\automation\lab.cmd`.
+I ran the launcher from PowerShell. The launcher checks HTTPS and SSH inside Ubuntu, then repeats the HTTPS checks with Python on Windows 11. Both HTTPS clients use the same enrolled identity. To repeat the rehearsal from the package folder, run `.\automation\lab.cmd`.
 
 ## Testing four identities and trust conditions on both operating systems
 
