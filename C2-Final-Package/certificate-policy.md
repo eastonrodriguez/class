@@ -1,6 +1,6 @@
 # How I use certificates in the lab
 
-A certificate gives a service or user a name that another system can check. During a connection, each side can also check that the other holds the private key that goes with its certificate. The name matters. For example, the gateway accepts a client named `windows-client`. If I give it a genuine lab certificate for `gateway-client`, it refuses the request because that name belongs on a different connection.
+A certificate gives a service or user a name that another system can check. When two systems connect, each can check that the other holds the private key paired with its certificate. I also check the name on the certificate. For example, the gateway accepts a client named `windows-client`. If I give it a genuine lab certificate for `gateway-client`, it refuses the request because that name belongs on a different connection.
 
 ## Who approves a certificate?
 
