@@ -4,7 +4,7 @@
 
 Giving Windows and the gateway separate certificates helped me follow a request. Windows used one certificate to reach the gateway. The gateway used another to reach the backend. I tried using the gateway's certificate in place of the Windows one and got `403 Forbidden`. Both certificates came from my lab, but only the Windows one had permission to make that request.
 
-When I replaced the gateway's certificate, I kept sending requests. All ten reached the backend. I opened a new connection and compared the serial number the gateway sent me with the one on the replacement certificate. They matched, so I knew the gateway was using the new certificate.
+When I replaced the gateway's certificate, I kept sending requests. All ten reached the backend. I opened a new connection and compared the serial number the gateway sent me with the one on the replacement certificate. They matched, so I knew the gateway was using the new certificate
 
 ## What failed or took longer than planned?
 
